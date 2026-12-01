@@ -317,6 +317,8 @@ tbody tr:hover{background:rgba(120,160,220,.08)}
 .mbtn.on span{color:rgba(4,19,31,.72)}
 .mbtn[data-m="iioas"].on,.mbtn[data-m="iioaspoa"].on{background:var(--teal);border-color:var(--teal)}
 .mbtn[data-m="iioaspoa"].on span,.mbtn[data-m="iioas"].on span{color:rgba(4,25,17,.72)}
+.mbtn[data-m="geepoa"].on{background:var(--ambar);border-color:var(--ambar);color:#241a00}
+.mbtn[data-m="geepoa"].on span{color:rgba(36,26,0,.72)}
 .disc{background:rgba(52,211,153,.09);border-left-color:var(--teal)}
 .disc .t{color:var(--teal)}
 
@@ -516,6 +518,7 @@ tbody tr:hover{background:rgba(120,160,220,.08)}
   <button class="mbtn on" data-m="poa">Simulador POA<span>regional · SEEG · RS/Brasil</span></button>
   <button class="mbtn" data-m="iioas">IIOAS — RS<span>interestadual · impacto no RS + transbordamento</span></button>
   <button class="mbtn" data-m="iioaspoa">IIOAS → POA<span>interestadual regionalizada p/ POA (QL)</span></button>
+  <button class="mbtn" data-m="geepoa">GEE POA<span>inventário oficial de POA · proxy SEEG/IIOAS</span></button>
  </div>
 
  <!-- cenario -->
@@ -637,14 +640,9 @@ tbody tr:hover{background:rgba(120,160,220,.08)}
     </div>
     <div id="amb_main">
      <div id="amb_src" style="margin-bottom:12px">
-      <label>Fonte de emissão</label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px">
-        <button class="btn" data-src="seeg">SEEG (RS)</button>
-        <button class="btn" data-src="geepoa_seeg">GEE POA + SEEG</button>
-        <button class="btn" data-src="geepoa_iioas">GEE POA + IIOAS</button>
-      </div>
-      <div id="amb_gee" style="display:none">
-       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 10px">
+      <div id="amb_gee" style="display:none"><label style="color:var(--ambar)">GEE POA — inventário oficial de Porto Alegre</label>
+       <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:6px 0 10px">
+        <div><label>Proxy (forma + externo)</label><select id="gee_proxy" class="uc-sel"><option value="seeg">SEEG — cadeia RS</option><option value="iioas">IIOAS — interestadual</option></select></div>
         <div><label>Método</label><select id="gee_met" class="uc-sel"><option value="A">A — Calibração de nível</option><option value="B">B — Alocação por categoria</option></select></div>
         <div><label>Âncora (escopo)</label><select id="gee_esc" class="uc-sel"><option value="e1">Escopo 1 (território)</option><option value="basic">Basic (1+2)</option><option value="bp" selected>Basic+ (1+2+3)</option></select></div>
         <div><label>Ano-base</label><select id="gee_ano" class="uc-sel"></select></div>
@@ -1053,10 +1051,10 @@ tbody tr:hover{background:rgba(120,160,220,.08)}
      <label>Fonte do carbono</label>
      <select id="uc_cfonte" class="uc-sel">
       <option value="seeg">SEEG — pegada completa (cadeia RS)</option>
-      <option value="geepoa_seeg">GEE POA + SEEG (territorial oficial + cadeia RS)</option>
-      <option value="geepoa_iioas">GEE POA + IIOAS (territorial oficial + interestadual)</option>
+      <option value="geepoa_seeg">GEE POA — inventário oficial (proxy SEEG, cadeia RS)</option>
+      <option value="geepoa_iioas">GEE POA — inventário oficial (proxy IIOAS, interestadual)</option>
      </select>
-     <div class="hint">O <b>GEE POA</b> usa o nível oficial do II Inventário de POA (2019, Basic+, Método A) + a cadeia a montante. O <b>SEEG</b> é a pegada completa do RS. Só na MIP RS.</div>
+     <div class="hint">O <b>GEE POA</b> usa o nível oficial do II Inventário de POA (2019, Basic+, Método A), com o SEEG/IIOAS só como <b>proxy</b> da cadeia a montante. O <b>SEEG</b> é a pegada completa do RS. Só na MIP RS.</div>
     </div>
    </div>
 
@@ -1358,7 +1356,7 @@ function renderHeat(){
 }
 
 /* ---------- TAB 4: IMPACTO AMBIENTAL ---------- */
-let AMB={lente:"full", fonte:"seeg", geeMet:"A", geeEsc:"bp", geeAno:2019, geeLente:"int"};
+let AMB={lente:"full", fonte:"seeg", geeProxy:"seeg", geeMet:"A", geeEsc:"bp", geeAno:2019, geeLente:"int"};
 function precoCarbono(){
   const c=DADOS._meta.cot;
   if(!c || $("amb_pbase").value==="manual") return parseFloat($("amb_manual").value)||0;
@@ -1426,22 +1424,22 @@ function geepoaInt(ano, esc, metodo, b){
 }
 function computeGeepoa(b,j,X){
   const n=b.setores.length, preco=precoCarbono();
-  const ano=AMB.geeAno, esc=AMB.geeEsc, metodo=AMB.geeMet, fonte=AMB.fonte;
+  const ano=AMB.geeAno, esc=AMB.geeEsc, metodo=AMB.geeMet, proxy=AMB.geeProxy;
   const g=geepoaInt(ano,esc,metodo,b), Lrs=DADOS._meta.Lrs, er=b.eint_rs;
   let dx=new Array(n), em=new Array(n), interno=0, extRS=0;
   for(let i=0;i<n;i++){ dx[i]=b.L[i][j]*X; em[i]=g.INT[i]*dx[i]; interno+=em[i];
                         extRS += er[i]*(Lrs[i][j]-b.L[i][j])*X; }
   if(extRS<0) extRS=0;
-  const extInter = fonte==='geepoa_iioas' ? extRS*(GEEPOA.upliftInter-1) : 0;
+  const extInter = proxy==='iioas' ? extRS*(GEEPOA.upliftInter-1) : 0;
   const externo = extRS + extInter, total = interno + externo;
   const ext = AMB.geeLente==='ext';
   return {ok:true, mode:'geepoa', b,j,X,n,preco,dx,em, tCO2: ext?total:interno, custoRs:(ext?total:interno)*preco,
           interno, externo, extRS, extInter, vi:GEEPOA.d[ano].vi, cityTot:g.cityTot, resid:g.resid, k:g.k,
-          ano,esc,metodo,fonte};
+          ano,esc,metodo,proxy};
 }
 function computeAmb(){   // emissoes da cadeia; reutilizado por "Impacto total" e "Total + induzido"
   const b=atual(), j=parseInt($("setor").value)||0, X=parseFloat($("valor").value)||0, n=b.setores.length, preco=precoCarbono();
-  if(!ehIIO() && $("base").value==="rs" && b.eint_rs && (AMB.fonte==="geepoa_seeg"||AMB.fonte==="geepoa_iioas")) return computeGeepoa(b,j,X);
+  if(MODO==="geepoa" && $("base").value==="rs" && b.eint_rs) return computeGeepoa(b,j,X);
   if(ehIIO()){     // IIOAS (pag. 2 e 3): pegada completa interestadual = fp_co2 (cadeia 1836 completa)
     const fp=(b.fp_co2?b.fp_co2[j]:0)*X;
     let dx=new Array(n), em=new Array(n), sdir=0;
@@ -1466,8 +1464,7 @@ function renderAmb(){
   const r=computeAmb();
   if(!r.ok){ $("amb_na").style.display="block"; $("amb_main").style.display="none"; $("amb_tbl_card").style.display="none"; return; }
   $("amb_na").style.display="none"; $("amb_main").style.display="block"; $("amb_tbl_card").style.display="block";
-  document.querySelectorAll('#p_amb [data-src]').forEach(x=>x.classList.toggle('on2',x.dataset.src===AMB.fonte));
-  var gw=$("amb_gee"); if(gw) gw.style.display = (AMB.fonte!=='seeg') ? '' : 'none';
+  var gw=$("amb_gee"); if(gw) gw.style.display = (MODO==="geepoa") ? '' : 'none';
   const b=r.b, j=r.j, X=r.X, n=r.n, preco=r.preco, dx=r.dx, em=r.em, tCO2=r.tCO2;
   $("amb_precoshow").textContent="R$ "+fmtN(preco,0)+"/t";
   const custoMi=tCO2*preco/1e6;
@@ -1492,14 +1489,14 @@ function renderAmb(){
   } else if(r.mode==="geepoa"){
     $("amb_lens").style.display="none";
     $("amb_tbl_desc").textContent="Setores que mais emitem na parte interna (território de POA).";
-    const fonteNm = AMB.fonte==="geepoa_iioas" ? "GEE POA + IIOAS" : "GEE POA + SEEG";
+    const proxyNm = AMB.geeProxy==="iioas" ? "IIOAS (interestadual)" : "SEEG (cadeia RS)";
     const metNm = r.metodo==="A" ? "calibração de nível (top-down)" : "alocação por categoria GPC→setor (bottom-up)";
     const escNm = {e1:"Escopo 1 (território)", basic:"Basic (1+2)", bp:"Basic+ (1+2+3)"}[r.esc];
-    $("amb_desc").innerHTML="Fonte <b>"+fonteNm+"</b> — II Inventário oficial de POA (WayCarbon/PNUD, "+r.ano+"), "+metNm+", âncora <b>"+escNm+"</b>. Usa o <b>nível oficial</b> do inventário com a <b>distribuição por setor</b> (proxy). Inventário <b>territorial-GPC</b> ≠ insumo-produto — ver as notas acima.";
+    $("amb_desc").innerHTML="Fonte <b>GEE POA</b> — II Inventário oficial de POA (WayCarbon/PNUD, "+r.ano+"), "+metNm+", âncora <b>"+escNm+"</b>, <b>proxy "+proxyNm+"</b> para a distribuição por setor e a cadeia externa. Usa o <b>nível oficial</b> do inventário. Inventário <b>territorial-GPC</b> ≠ insumo-produto — ver as notas acima.";
     const invTot=geScope(GEEPOA.d[r.ano].T, r.esc), pctCity = invTot>0 ? 100*r.interno/invTot : 0;
     let ref="<b>Investimento de R$ "+fmtN(X)+" mi em "+b.setores[j].cod+":</b><br>• <b>Interno (território):</b> "+fmtN(r.interno)+" tCO₂e";
     if(AMB.geeLente==="ext"){
-      ref+=" &nbsp;•&nbsp; <b>Externo (cadeia "+(AMB.fonte==="geepoa_iioas"?"interestadual — IIOAS":"RS — SEEG")+"):</b> "+fmtN(r.externo)+" tCO₂e"+(r.extInter>0?" (inclui +"+fmtN(r.extInter)+" extra-RS)":"")+" &nbsp;•&nbsp; <b>Total:</b> "+fmtN(r.interno+r.externo)+" tCO₂e";
+      ref+=" &nbsp;•&nbsp; <b>Externo (cadeia "+(AMB.geeProxy==="iioas"?"interestadual — IIOAS":"RS — SEEG")+"):</b> "+fmtN(r.externo)+" tCO₂e"+(r.extInter>0?" (inclui +"+fmtN(r.extInter)+" extra-RS)":"")+" &nbsp;•&nbsp; <b>Total:</b> "+fmtN(r.interno+r.externo)+" tCO₂e";
     }
     ref+="<br><b>Externo medido pelo próprio inventário</b> (categoria VI — cimento/ferro/madeira): "+fmtN(r.vi)+" tCO₂e na cidade toda ("+r.ano+"), reportado à parte do Basic+ (atenção à dupla contagem com a cadeia).";
     ref+="<br><b>Para comparação:</b> inventário oficial de POA ("+escNm+", "+r.ano+") = <b>"+fmtN(invTot/1e6,2)+" MtCO₂e</b>; este investimento = <b>"+fmtN(pctCity,3)+"%</b> da emissão interna anual da cidade.";
@@ -1645,6 +1642,7 @@ document.querySelectorAll(".heat th[data-s]").forEach(th=>th.addEventListener("c
 document.querySelectorAll("#p_amb [data-l]").forEach(bn=>bn.addEventListener("click",function(){AMB.lente=this.dataset.l;renderAmb();}));
 (function(){var s=$("gee_ano"); if(s){ GEEPOA.anos.forEach(function(y){var o=document.createElement('option');o.value=y;o.textContent=y;s.appendChild(o);}); s.value=String(AMB.geeAno); }})();
 document.querySelectorAll("#p_amb [data-src]").forEach(bn=>bn.addEventListener("click",function(){AMB.fonte=this.dataset.src;renderAmb();}));
+$("gee_proxy").addEventListener("change",function(){AMB.geeProxy=this.value;renderAmb();});
 $("gee_met").addEventListener("change",function(){AMB.geeMet=this.value;renderAmb();});
 $("gee_esc").addEventListener("change",function(){AMB.geeEsc=this.value;renderAmb();});
 $("gee_ano").addEventListener("change",function(){AMB.geeAno=+this.value;renderAmb();});
@@ -1666,7 +1664,8 @@ function setModo(m){
   $("cell_base").style.display  = anyIIO?"none":"";       // base de regionalizacao so no modo POA/SEEG
   document.querySelector('.tab[data-t="iioas"]').style.display = anyIIO?"none":"";  // aba avulsa IIOAS so no modo POA
   $("scn_modo").textContent = iio ? "— IIOAS · impacto no RS + transbordamento (68 setores)"
-                            : ipoa ? "— IIOAS regionalizada para POA · quociente locacional (68 setores)" : "";
+                            : ipoa ? "— IIOAS regionalizada para POA · quociente locacional (68 setores)"
+                            : m==="geepoa" ? "— GEE POA · inventário oficial de POA na camada de carbono (aba Impacto ambiental)" : "";
   if(anyIIO && TAB==="iioas") TAB="sim";
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.t===TAB));
   document.querySelectorAll(".panel").forEach(p=>p.classList.remove("on")); $("p_"+TAB).classList.add("on");
