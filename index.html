@@ -590,8 +590,7 @@ tbody tr:hover{background:rgba(120,160,220,.08)}
   <span class="ml">Modelo</span>
   <button class="mbtn on" data-m="poa">Simulador POA<span>regional · SEEG · RS/Brasil</span></button>
   <button class="mbtn" data-m="iioas">IIOAS — RS<span>interestadual · impacto no RS + transbordamento</span></button>
-  <button class="mbtn" data-m="iioaspoa">IIOAS → POA<span>interestadual regionalizada p/ POA (QL)</span></button>
-  <button class="mbtn" data-m="geepoa">GEE POA<span>inventário oficial de POA · proxy SEEG/IIOAS</span></button>
+  <button class="mbtn" data-m="geepoa">GEE POA<span>inventário oficial de POA · interno calibrado + pegada</span></button>
  </div>
 
  <!-- cenario -->
@@ -748,12 +747,14 @@ tbody tr:hover{background:rgba(120,160,220,.08)}
      <div id="amb_src" style="margin-bottom:12px">
       <div id="amb_gee" style="display:none"><label style="color:var(--ambar)">GEE POA — inventário oficial de Porto Alegre</label>
        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 8px">
-        <div><label>Estratégia</label><select id="gee_estrat" class="uc-sel">
-          <option value="E1" selected>E1 — Calibração de nível</option>
-          <option value="E2">E2 — Alocação por categoria (GPC)</option>
-          <option value="E3">E3 — E1 + interno/externo</option></select></div>
-        <div><label>Forma setorial (proxy)</label><select id="gee_proxy" class="uc-sel"><option value="seeg">SEEG — territorial</option><option value="iioas">IIOAS — pegada</option></select></div>
-        <div style="display:none"><label>Escopo (âncora)</label><select id="gee_esc" class="uc-sel"><option value="e1">Escopo 1 (território)</option><option value="basic">Basic (1+2)</option><option value="bp" selected>Basic+ (1+2+3)</option></select></div>
+        <div><label>Método (distribuição)</label><select id="gee_met" class="uc-sel">
+          <option value="A" selected>E1 — calibração de nível</option>
+          <option value="B">E2 — alocação por categoria (GPC)</option></select></div>
+        <div><label>Abrangência (lente)</label><select id="gee_lens" class="uc-sel">
+          <option value="int" selected>Interno POA</option>
+          <option value="comp">Completo POA</option>
+          <option value="compiioas">Completo POA + IIOAS</option>
+          <option value="iioas">IIOAS — RS</option></select></div>
         <div><label>Ano-base</label><select id="gee_ano" class="uc-sel"></select></div>
        </div>
        <p class="note" id="gee_refnote" style="margin:0 0 8px;font-size:12px"></p>
@@ -766,14 +767,20 @@ tbody tr:hover{background:rgba(120,160,220,.08)}
          <p style="margin:0 0 10px"><b style="color:var(--accent)">2. O problema &mdash; e como resolvemos.</b> O inventário dá o <b>total da cidade</b>, mas <b>não diz quanto vem de cada setor</b> da economia. O simulador precisa disso para estimar o efeito de um investimento. Então combinamos duas peças:<br>
           &bull; o <b>nível oficial</b> (o total real de POA) vem do <b>inventário</b>;<br>
           &bull; a <b>forma</b> (como esse total se reparte entre os setores) vem de um <b>proxy</b> &mdash; o <b>SEEG</b> (quanto cada atividade emite) ou a <b>pegada IIOAS</b>. A base econômica usada (ex.: <b>Brasil + PNAD</b>, a de melhor aderência) você escolhe no <b>Cenário</b>, acima.</p>
-         <p style="margin:0 0 6px"><b style="color:var(--accent)">3. As três estratégias</b> (formas de repartir o total entre os setores):</p>
+         <p style="margin:0 0 6px"><b style="color:var(--accent)">3. As quatro lentes</b> (quanto da cadeia entra na conta &mdash; as mesmas das outras fontes):</p>
          <div style="margin:0 0 10px;padding-left:4px">
-          <div style="margin-bottom:6px"><b style="color:var(--teal)">E1 &mdash; calibração de nível.</b> Pega o <b>total oficial</b> da cidade e o distribui entre os setores na proporção do proxy. É a mais simples e fica <b>ancorada no número real</b> do inventário.</div>
-          <div style="margin-bottom:6px"><b style="color:var(--teal)">E2 &mdash; por categoria.</b> Em vez do total, pega <b>cada categoria do inventário</b> (transportes, resíduos, energia, agropecuária…) e a coloca no(s) setor(es) que fazem sentido. O que o inventário não mede fica com o proxy.</div>
-          <div><b style="color:var(--teal)">E3 &mdash; pegada completa (interno + externo).</b> Separa o que é <b>emitido dentro de POA</b> (interno) do carbono que vem <b>embutido nos insumos feitos fora</b> da cidade &mdash; cimento, aço… &mdash;, a "<b>mochila de carbono</b>" dos materiais (externo). Mostra o impacto total, dentro e fora.</div>
+          <div style="margin-bottom:6px"><b style="color:var(--teal)">Interno POA.</b> Só o que é <b>emitido dentro da cidade</b>: a intensidade territorial de POA, <b>calibrada ao total oficial</b> do inventário (Escopo 1). É a medida ancorada no número real.</div>
+          <div style="margin-bottom:6px"><b style="color:var(--teal)">Completo POA.</b> O interno calibrado <b>+ a pegada importada</b> &mdash; o carbono embutido nos insumos feitos fora de POA (cimento, aço…), a "<b>mochila de carbono</b>" dos materiais, medida pela produção que &ldquo;vaza&rdquo; da cadeia &times; a <b>intensidade média nacional</b> (SEEG-BR na base Brasil; cadeia do RS na base RS).</div>
+          <div style="margin-bottom:6px"><b style="color:var(--teal)">Completo POA + IIOAS.</b> O mesmo interno, mas o importado é medido pela <b>matriz inter-regional IIOAS</b> &mdash; compra rastreada <b>estado a estado</b>, com a intensidade de cada UF. Mais acurado que a média nacional (só na base Brasil).</div>
+          <div><b style="color:var(--teal)">IIOAS &mdash; RS.</b> A <b>pegada interestadual completa</b> da cadeia (IIOAS), para referência. Não é calibrada ao inventário; é a <b>externalidade total</b> mais fina (só na base Brasil).</div>
+         </div>
+         <p style="margin:0 0 6px"><b style="color:var(--accent)">3b. Método (como o interno se reparte entre os setores).</b> Independente da lente:</p>
+         <div style="margin:0 0 10px;padding-left:4px">
+          <div style="margin-bottom:6px"><b style="color:var(--teal)">E1 &mdash; calibração de nível.</b> Pega o <b>total territorial oficial</b> (Escopo 1) e o distribui entre os setores na proporção do SEEG municipal de POA. Simples e ancorado no número real.</div>
+          <div><b style="color:var(--teal)">E2 &mdash; alocação por categoria (GPC).</b> Em vez do total único, pega <b>cada categoria do inventário</b> (transporte, resíduos, energia, agropecuária…) e a reparte nos setores que fazem sentido. Respeita a estrutura do inventário; o residencial fica fora dos setores.</div>
          </div>
          <p style="margin:0 0 10px"><b style="color:var(--accent)">4. Por que os números aparecem como uma faixa.</b> A MIP <b>superestima o tamanho</b> da economia de POA (ela é "trazida" do RS/Brasil por aproximação). Por isso cada resultado é uma <b>faixa</b>: o <b style="color:var(--accent)">valor da MIP</b> (o máximo) e o valor <b style="color:var(--teal)">puxado ao tamanho real</b> da cidade (o mínimo). Quanto melhor a base econômica (Brasil+PNAD), <b>mais estreita</b> a faixa.</p>
-         <p style="margin:0"><b style="color:var(--accent)">5. Detalhes e ressalvas.</b> O <b>escopo</b> é escolhido automaticamente: E1/E2 usam o <b>Basic+</b> (a figura oficial completa, que já inclui a eletricidade importada e parte da cadeia); o E3 usa o <b>Escopo 1</b> (só o território) no interno + o externo, para <b>não contar duas vezes</b>. O inventário não mede processos industriais (IPPU, ~0 em POA); a forma de 68 setores é por <b>atividade</b> do SEEG (mais grossa que a CNAE); os fatores finos ficam no software <b>CLIMAS</b> (gases somados pelo GWP IPCC AR4).</p>
+         <p style="margin:0"><b style="color:var(--accent)">5. Detalhes e ressalvas.</b> O <b>interno</b> é ancorado ao <b>Escopo 1</b> (só o território), e a <b>pegada importada</b> das lentes "Completo" é <b>balizada ao importado oficial</b> do inventário (energia importada do escopo 2 + cadeia do escopo 3 + materiais da categoria VI). Assim o Completo inteiro fica consistente com o total do GEE POA: a MIP dá a <b>forma</b> (quais setores importam mais carbono) e o inventário dá o <b>nível</b>. O inventário não mede processos industriais (IPPU, ~0 em POA); a forma de 68 setores é por <b>atividade</b> do SEEG (mais grossa que a CNAE); os fatores finos ficam no software <b>CLIMAS</b> (gases somados pelo GWP IPCC AR4). Na base RS (52 setores) só valem as lentes <b>Interno</b> e <b>Completo</b>.</p>
         </div>
        </div>
       </div>
@@ -1509,7 +1516,7 @@ function renderHeat(){
 }
 
 /* ---------- TAB 4: IMPACTO AMBIENTAL ---------- */
-let AMB={lente:"comp", fonte:"seeg", geeProxy:"seeg", geeMet:"A", geeEsc:"bp", geeAno:2019, geeLente:"int"};
+let AMB={lente:"comp", fonte:"seeg", geeLens:"int", geeProxy:"seeg", geeMet:"A", geeEsc:"bp", geeAno:2019, geeLente:"int"};
 function precoCarbono(){
   const c=DADOS._meta.cot;
   if(!c || $("amb_pbase").value==="manual") return parseFloat($("amb_manual").value)||0;
@@ -1639,28 +1646,95 @@ function geepoaInt(ano, esc, metodo, b){
   const resid=geScope(D.I1, esc); cityTot+=resid;
   return {INT, cityTot, resid, k:null};
 }
-function computeGeepoa(b,j,X){
-  const n=b.setores.length, preco=precoCarbono();
-  const ano=AMB.geeAno, esc=AMB.geeEsc, metodo=AMB.geeMet, proxy=AMB.geeProxy;
-  const g=geepoaInt(ano,esc,metodo,b);
-  let dx=new Array(n), em=new Array(n), interno=0, extRS=0, extInter=0;
-  for(let i=0;i<n;i++){ dx[i]=b.L[i][j]*X; em[i]=g.INT[i]*dx[i]; interno+=em[i]; }
-  if(n===52){
-    const Lrs=DADOS._meta.Lrs, er=b.eint_rs;
-    for(let i=0;i<n;i++) extRS += er[i]*(Lrs[i][j]-b.L[i][j])*X;
-    if(extRS<0) extRS=0;
-    extInter = proxy==='iioas' ? extRS*(GEEPOA.upliftInter-1) : 0;
-  } else {
-    // base Brasil (68): envelope externo = pegada interestadual IIOAS (fp_co2) acima do interno territorial
-    const io=DADOS["iioaspoa_"+($("fonte")?$("fonte").value:'cempre')];
-    const fp = (io&&io.fp_co2) ? io.fp_co2[j]*X : interno;
-    extRS = Math.max(0, fp - interno);
+// Intensidade territorial de POA CALIBRADA ao total oficial (Escopo 1) do inventário GEE POA.
+function geepoaInternal(ano, b){
+  const n=b.setores.length, useEco=(n===52);
+  const shape = (n===68) ? b.setores.map((s,i)=> (s.vbp>0? EM_POA68[i]/s.vbp : 0)) : b.eint_poa;
+  const vbp = b.setores.map((s,i)=>(s.vbp||0)*(useEco?ecoFator(i):1));
+  const T = GEEPOA.d[ano].T[0];               // Escopo 1 (território) = emissão física em POA
+  let den=0; for(let i=0;i<n;i++) den+=shape[i]*vbp[i];
+  const k = den>0 ? T/den : 0;
+  return {INT: shape.map(s=>s*k), k, cityTot:T};
+}
+// E2 (Método B) — interno alocado por CATEGORIA GPC (território/Escopo 1), distribuído dentro de cada
+// categoria pela forma do SEEG municipal de POA. Categorias órfãs (I1 residencial) ficam fora dos setores.
+function geepoaInternalB(ano, b){
+  const n=b.setores.length, useEco=(n===52), n68=(n===68);
+  const shape = n68 ? b.setores.map((s,i)=> (s.vbp>0? EM_POA68[i]/s.vbp : 0)) : b.eint_poa;
+  const vbp = b.setores.map((s,i)=>(s.vbp||0)*(useEco?ecoFator(i):1));
+  const GMAP = n68?GPC_MAP68:GPC_MAP, D=GEEPOA.d[ano];
+  let em=new Array(n).fill(0), asg=new Array(n).fill(false), cityTot=0;
+  for(const key in GMAP){
+    const G=GMAP[key], Tc=D[key][0];                       // Escopo 1 (território) da categoria
+    let den=0; G.forEach(i=>den+=shape[i]*vbp[i]);
+    if(den<=0) continue;
+    G.forEach(i=>{ em[i]+=Tc*shape[i]*vbp[i]/den; asg[i]=true; }); cityTot+=Tc;
   }
-  const externo = extRS + extInter, total = interno + externo;
-  const ext = AMB.geeLente==='ext';
-  return {ok:true, mode:'geepoa', b,j,X,n,preco,dx,em, tCO2: ext?total:interno, custoRs:(ext?total:interno)*preco,
-          interno, externo, extRS, extInter, vi:GEEPOA.d[ano].vi, cityTot:g.cityTot, resid:g.resid, k:g.k,
-          ano,esc,metodo,proxy};
+  const INT=new Array(n);
+  for(let i=0;i<n;i++) INT[i]= asg[i] ? em[i]/(vbp[i]||1) : shape[i];   // setores sem categoria: forma crua
+  cityTot += D.I1[0];                                                   // I1 residencial (órfão)
+  return {INT, k:null, cityTot};
+}
+// Importado do MODELO agregado à economia de POA inteira (Σ intensidade_importada · VBP),
+// usado para balizar o importado ao total oficial do GEE. kind: 'nat' (média Brasil/RS) ou 'iio' (per-UF).
+function geepoaImportCity(b, kind){
+  const n=b.setores.length, n68=(n===68), vbp=b.setores.map(s=>s.vbp||0);
+  let tot=0;
+  if(kind==='iio'){
+    const io=DADOS["iioaspoa_"+($("fonte")?$("fonte").value:'cempre')];
+    if(!io||!io.fp_co2) return 0;
+    for(let j=0;j<n;j++){ let loc=0; for(let i=0;i<n;i++) loc+=io.co2int[i]*io.L[i][j]; tot+=Math.max(0,io.fp_co2[j]-loc)*vbp[j]; }
+  } else if(n68){
+    for(let j=0;j<n;j++){ let imp=0; for(let i=0;i<n;i++) imp+=EINT_BR68[i]*Math.max(0,(LBR68[i][j]-b.L[i][j])); tot+=imp*vbp[j]; }
+  } else {
+    const Lrs=DADOS._meta.Lrs, er=b.eint_rs||[];
+    for(let j=0;j<n;j++){ let imp=0; for(let i=0;i<n;i++) imp+=(er[i]||0)*Math.max(0,(Lrs[i][j]-b.L[i][j])); tot+=imp*vbp[j]; }
+  }
+  return tot;
+}
+// GEE POA com as 4 lentes (iguais às das outras fontes): interno calibrado + pegada importada.
+function computeGeepoa(b,j,X){
+  const n=b.setores.length, preco=precoCarbono(), ano=AMB.geeAno, n68=(n===68), D=GEEPOA.d[ano];
+  let lens=AMB.geeLens||'int';
+  if(!n68 && (lens==='compiioas'||lens==='iioas')) lens='comp';   // per-UF / IIOAS só na base Brasil
+  const metB=(AMB.geeMet==='B');
+  const g=(metB ? geepoaInternalB(ano,b) : geepoaInternal(ano,b));
+  let dx=new Array(n), em=new Array(n), interno=0;
+  for(let i=0;i<n;i++){ dx[i]=b.L[i][j]*X; em[i]=g.INT[i]*dx[i]; interno+=em[i]; }
+  if(lens==='iioas'){            // pegada interestadual completa (IIOAS), sem calibração
+    const io=DADOS["iioaspoa_"+($("fonte")?$("fonte").value:'cempre')];
+    const fp=(io&&io.fp_co2)? io.fp_co2[j]*X : interno;
+    let shp=new Array(n), loc=0;
+    for(let i=0;i<n;i++){ shp[i]=io? io.co2int[i]*io.L[i][j]*X : 0; loc+=shp[i]; }
+    for(let i=0;i<n;i++) em[i]= loc>0? shp[i]*fp/loc : 0;
+    return {ok:true, mode:'geepoa', geeIioas:true, b,j,X,n,preco,dx,em,lens, met:AMB.geeMet,
+            tCO2:fp, custoRs:fp*preco, interno:0, importado:fp, externo:fp, k:g.k, ano, cityTot:g.cityTot};
+  }
+  // BALIZAMENTO do importado ao total oficial do GEE (interno travado no território ⇒ o importado se ajusta):
+  //   importado oficial = energia importada (escopo 2) + cadeia (escopo 3) + VI (materiais: cimento/ferro/madeira).
+  const officImp = D.T[1] + D.T[2] + D.vi;
+  const cityImp = (lens==='comp') ? geepoaImportCity(b,'nat') : geepoaImportCity(b,'iio');
+  const kImp = cityImp>0 ? officImp/cityImp : 0;
+  let importado=0, impShape=new Array(n).fill(0);
+  if(lens==='comp'){
+    if(n68){ for(let i=0;i<n;i++) impShape[i]=EINT_BR68[i]*Math.max(0,(LBR68[i][j]-b.L[i][j]))*X; }
+    else { const Lrs=DADOS._meta.Lrs; for(let i=0;i<n;i++) impShape[i]=b.eint_rs[i]*Math.max(0,(Lrs[i][j]-b.L[i][j]))*X; }
+    for(let i=0;i<n;i++){ const imp=impShape[i]*kImp; importado+=imp; em[i]+=imp; }
+  } else if(lens==='compiioas'){
+    const io=DADOS["iioaspoa_"+($("fonte")?$("fonte").value:'cempre')];
+    if(io&&io.fp_co2){
+      const fpTot=io.fp_co2[j]*X; let ioLoc=0, shp=new Array(n);
+      for(let i=0;i<n;i++){ shp[i]=io.co2int[i]*io.L[i][j]*X; ioLoc+=shp[i]; }
+      importado=Math.max(0, fpTot-ioLoc)*kImp;                 // balizado ao oficial
+      const totDisp=interno+importado;                         // tabela: distribui pela forma da cadeia IIOAS
+      for(let i=0;i<n;i++) em[i]= ioLoc>0? shp[i]*totDisp/ioLoc : 0;
+    }
+  }
+  if(importado<0) importado=0;
+  const tCO2=interno+importado;
+  return {ok:true, mode:'geepoa', b,j,X,n,preco,dx,em,lens, comp:(lens!=='int'), met:AMB.geeMet, baliz:true, kImp, officImp,
+          tCO2, custoRs:tCO2*preco, interno, importado, externo:importado,
+          k:g.k, ano, cityTot:g.cityTot, vi:D.vi};
 }
 function ecoChart(refLevel){
   var s=PIBIBGE.serie, anos=MIPYR_ANOS.slice();
@@ -1798,7 +1872,7 @@ function renderAmb(){
   const b=r.b, j=r.j, X=r.X, n=r.n, preco=r.preco, dx=r.dx, em=r.em, tCO2=r.tCO2;
   $("amb_precoshow").textContent="R$ "+fmtN(preco,0)+"/t";
   const custoMi=tCO2*preco/1e6;
-  var carbBand=(r.mode!=="iioas");  // banda MIP↔real só na emissão territorial de POA (não na pegada interestadual IIOAS)
+  var carbBand=(r.mode!=="iioas" && !r.geeIioas);  // banda MIP↔real só na emissão territorial de POA (não na pegada interestadual IIOAS)
   var mgC=mipAgg(), fC=(carbBand && mgC.va>0)?PIBIBGE.serie[PIBIBGE.ref].va/mgC.va:1;
   if(carbBand){
     $("a_co2").innerHTML=bandHTML(tCO2, tCO2*fC, 0)+" t";
@@ -1830,26 +1904,35 @@ function renderAmb(){
     }
   } else if(r.mode==="geepoa"){
     $("amb_lens").style.display="none";
-    $("amb_tbl_desc").textContent="Setores que mais emitem na parte interna (território de POA).";
     const n68 = r.n===68;
-    const proxyNm = n68 ? (AMB.geeProxy==="iioas" ? "pegada IIOAS nacional (68)" : "SEEG nacional territorial (68)")
-                        : (AMB.geeProxy==="iioas" ? "SEEG territorial + cadeia interestadual (52)" : "SEEG territorial de POA (52)");
-    const estrNm = AMB.geeLente==="ext" ? "E3 — E1 + interno/externo" : (r.metodo==="B" ? "E2 — alocação por categoria GPC" : "E1 — calibração de nível");
-    const escNm = {e1:"Escopo 1 (território)", basic:"Basic (1+2)", bp:"Basic+ (1+2+3)"}[r.esc];
-    $("amb_desc").innerHTML="Fonte <b>GEE POA</b> — II Inventário oficial de POA (WayCarbon/PNUD, "+r.ano+"). Estratégia <b>"+estrNm+"</b>, escopo <b>"+escNm+"</b>, forma <b>"+proxyNm+"</b>. Usa o <b>nível oficial</b> do inventário; a distribuição por setor é proxy. Inventário <b>territorial-GPC</b> ≠ insumo-produto — ver as notas acima.";
-    // nota da MIP de referência (base × fonte do Cenário)
+    var gls=$("gee_lens"); if(gls){ Array.prototype.forEach.call(gls.options,function(o){ if(o.value==='compiioas'||o.value==='iioas') o.disabled=!n68; }); gls.value=r.lens; }
+    var gms=$("gee_met"); if(gms){ gms.disabled=!!r.geeIioas; gms.value=r.met||'A'; }   // método não se aplica à lente IIOAS pura
+    const lensNm={int:"Interno POA", comp:"Completo POA", compiioas:"Completo POA + IIOAS", iioas:"IIOAS — RS"}[r.lens];
+    const importNm = r.lens==="comp" ? (n68?"média nacional (SEEG-BR)":"cadeia do RS") : "intensidade de cada UF (matriz IIOAS)";
+    const metNm = r.met==='B' ? "alocado por categoria GPC (E2)" : "calibrado ao total oficial (E1)";
+    $("amb_tbl_desc").textContent = r.geeIioas ? "Setores que mais emitem na cadeia interestadual (IIOAS)."
+      : (r.lens==="int" ? "Setores que mais emitem no território de POA." : "Setores que mais emitem (interno + importado).");
+    var descTxt;
+    if(r.geeIioas){
+      descTxt="Fonte <b>GEE POA</b>, lente <b>IIOAS — RS</b>: a <b>pegada interestadual completa</b> da cadeia (IIOAS), atravessando os estados com a intensidade de cada UF. É a <b>externalidade total</b> mais fina; <b>não</b> é calibrada ao inventário (por isso sem faixa MIP↔real).";
+    } else if(r.lens==="int"){
+      descTxt="Fonte <b>GEE POA</b> — II Inventário oficial ("+r.ano+"), lente <b>Interno POA</b>: a emissão <b>dentro da cidade</b>, com a intensidade territorial de POA <b>"+metNm+"</b>.";
+    } else {
+      descTxt="Fonte <b>GEE POA</b> ("+r.ano+"), lente <b>"+lensNm+"</b>: o <b>interno</b> (território, "+metNm+") <b>+ a pegada importada</b>, cuja <b>forma</b> vem da "+importNm+" e cujo <b>nível é balizado ao importado oficial</b> do inventário (energia + cadeia + materiais ≈ "+fmtN(r.officImp/1e6,2)+" MtCO₂e; fator ×"+fmtN(r.kImp,2)+").";
+    }
+    $("amb_desc").innerHTML=descTxt+" <span style='color:var(--faint)'>Inventário territorial-GPC ≠ insumo-produto — ver as notas acima.</span>";
     var refMip=($("base").value==="br"?"Brasil-68":"RS-52")+" · "+($("fonte").value.toUpperCase());
     var rec = ($("base").value==="br" && $("fonte").value==="pnad");
-    $("gee_refnote").innerHTML="<b>MIP de referência:</b> "+refMip+(rec?" &nbsp;✓ melhor aderência econômica (recomendada)":"")+". A forma de carbono de "+(n68?"68 setores usa "+(AMB.geeProxy==="iioas"?"a pegada IIOAS":"o SEEG nacional territorial"):"52 setores usa o SEEG territorial de POA")+". Troque base/fonte no <b>Cenário</b> acima. <span style='color:var(--faint)'>Para carbono territorial, a RS-52 (POA) é a mais fiel; o br_pnad é o melhor econômico.</span>";
-    const invTot=geScope(GEEPOA.d[r.ano].T, r.esc), pctCity = invTot>0 ? 100*r.interno/invTot : 0;
-    let ref="<b>Investimento de R$ "+fmtN(X)+" mi em "+b.setores[j].cod+":</b><br>• <b>Interno (território):</b> "+fmtN(r.interno)+" tCO₂e";
-    if(AMB.geeLente==="ext"){
-      var extNm = n68 ? "pegada interestadual — IIOAS (68)" : (AMB.geeProxy==="iioas"?"interestadual — IIOAS":"RS — SEEG");
-      ref+=" &nbsp;•&nbsp; <b>Externo (cadeia "+extNm+"):</b> "+fmtN(r.externo)+" tCO₂e"+(r.extInter>0?" (inclui +"+fmtN(r.extInter)+" extra-RS)":"")+" &nbsp;•&nbsp; <b>Total:</b> "+fmtN(r.interno+r.externo)+" tCO₂e";
+    $("gee_refnote").innerHTML="<b>MIP de referência:</b> "+refMip+(rec?" &nbsp;✓ melhor aderência econômica (recomendada)":"")+". A forma territorial de "+(n68?"68 setores usa o SEEG nacional":"52 setores usa o SEEG de POA")+". Troque base/fonte no <b>Cenário</b> acima. <span style='color:var(--faint)'>Na base RS só valem as lentes Interno e Completo.</span>";
+    let ref="<b>Investimento de R$ "+fmtN(X)+" mi em "+b.setores[j].cod+":</b><br>";
+    if(r.geeIioas){
+      ref+="• <b>Pegada interestadual (IIOAS):</b> "+fmtN(r.tCO2)+" tCO₂e.";
+    } else {
+      ref+="• <b>Interno</b> (território, "+(r.met==='B'?"por categoria GPC":"calibrado")+"): "+fmtN(r.interno)+" tCO₂e";
+      if(r.lens!=="int") ref+=" &nbsp;•&nbsp; <b>Importado</b> ("+importNm+"): "+fmtN(r.importado)+" tCO₂e &nbsp;•&nbsp; <b>Completo:</b> "+fmtN(r.interno+r.importado)+" tCO₂e";
+      var pctCity = r.cityTot>0 ? 100*r.interno/r.cityTot : 0;
+      ref+="<br><b>Para comparação:</b> emissão territorial oficial de POA ("+r.ano+") = <b>"+fmtN(r.cityTot/1e6,2)+" MtCO₂e</b>; o interno deste investimento = <b>"+fmtN(pctCity,3)+"%</b> dela.";
     }
-    ref+="<br><b>Externo medido pelo próprio inventário</b> (categoria VI — cimento/ferro/madeira): "+fmtN(r.vi)+" tCO₂e na cidade toda ("+r.ano+"), reportado à parte do Basic+ (atenção à dupla contagem com a cadeia).";
-    ref+="<br><b>Para comparação:</b> inventário oficial de POA ("+escNm+", "+r.ano+") = <b>"+fmtN(invTot/1e6,2)+" MtCO₂e</b>; este investimento = <b>"+fmtN(pctCity,3)+"%</b> da emissão interna anual da cidade.";
-    const ipib=GEEPOA.intpib[r.ano]; if(ipib) ref+=" &nbsp;Intensidade média da cidade ≈ <b>"+fmtN(ipib,1)+"</b> tCO₂e/R$ mi de PIB.";
     $("a_ref").innerHTML=ref;
   } else {
     $("amb_lens").style.display="";
@@ -2004,8 +2087,8 @@ document.querySelectorAll(".heat th[data-s]").forEach(th=>th.addEventListener("c
 document.querySelectorAll("#p_amb [data-l]").forEach(bn=>bn.addEventListener("click",function(){AMB.lente=this.dataset.l;renderAmb();}));
 (function(){var s=$("gee_ano"); if(s){ GEEPOA.anos.forEach(function(y){var o=document.createElement('option');o.value=y;o.textContent=y;s.appendChild(o);}); s.value=String(AMB.geeAno); }})();
 document.querySelectorAll("#p_amb [data-src]").forEach(bn=>bn.addEventListener("click",function(){AMB.fonte=this.dataset.src;renderAmb();}));
-$("gee_proxy").addEventListener("change",function(){AMB.geeProxy=this.value;renderAmb();});
-$("gee_estrat").addEventListener("change",function(){ var v=this.value; AMB.geeMet=(v==='E2'?'B':'A'); AMB.geeLente=(v==='E3'?'ext':'int'); AMB.geeEsc=(v==='E3'?'e1':'bp'); if($("gee_esc"))$("gee_esc").value=AMB.geeEsc; renderAmb(); });
+$("gee_lens").addEventListener("change",function(){ AMB.geeLens=this.value; renderAmb(); });
+$("gee_met").addEventListener("change",function(){ AMB.geeMet=this.value; renderAmb(); });
 $("gee_ano").addEventListener("change",function(){AMB.geeAno=+this.value;renderAmb();});
 $("amb_pbase").addEventListener("change",function(){updatePriceUI();renderAmb();});
 $("amb_fxbase").addEventListener("change",renderAmb);
